@@ -1,0 +1,180 @@
+version: '3.8'
+
+name: media
+
+services:
+
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+      - WEBUI_PORT=8080
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/qbittorrent/config:/config
+      - /mnt/Macedo:/data
+    ports:
+      - "8080:8080"
+      - "62609:62609"
+  prowlarr:
+    image: ghcr.io/hotio/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    depends_on:
+      - flaresolverr
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/prowlarr/config:/config
+    ports:
+      - "9696:9696"
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    volumes:
+      - /home/truenas_admin/flaresolverr/config:/config
+    ports:
+      - "8191:8191"
+
+  radarr:
+    image: ghcr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+    depends_on:
+      - qbittorrent
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/radarr/config:/config
+      - /mnt/Macedo:/data
+    ports:
+      - "7878:7878"
+
+  sonarr:
+    image: ghcr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    depends_on:
+      - qbittorrent
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/sonarr/config:/config
+      - /mnt/Macedo:/data
+    ports:
+      - "8989:8989"
+
+  bazarr:
+    image: ghcr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/bazarr/config:/config
+      - /mnt/Macedo:/data
+    ports:
+      - "6767:6767"
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    ports:
+      - 5055:5055
+    volumes:
+      - /home/truenas_admin/seerr/config:/app/config
+  plex:
+    image: plexinc/pms-docker:latest
+    container_name: plex
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+      - VA_DRIVER=IHD
+      - PLEX_HW_TRANS_MAX=16
+    volumes:
+      - /home/truenas_admin/plex/config:/config
+      - /home/truenas_admin/plex/transcode:/transcode
+      - /mnt/Macedo:/data
+    devices:
+      - /dev/dri:/dev/dri
+      - /dev/bus/usb:/dev/bus/usb
+  jellyfin:
+    image: ghcr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/jellyfin/config:/config
+      - /home/truenas_admin/jellyfin/cache:/cache
+      - /mnt/Macedo:/data
+    ports:
+      - 8096:8096/tcp
+      - 7359:7359/udp
+    devices:
+      - /dev/dri:/dev/dri
+  autobrr:
+    image: ghcr.io/autobrr/autobrr:latest
+    container_name: autobrr
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+    user: 1000:1000
+    volumes:
+      - /home/truenas_admin/autobrr/config:/config
+    ports:
+      - 7474:7474
+  qui:
+    image: ghcr.io/autobrr/qui:latest
+    container_name: qui
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      - /home/truenas_admin/qui/config:/config
+      - /mnt/Macedo:/data
+    ports:
+      - 7476:7476
+    depends_on:
+      - qbittorrent
+  cross-seed:
+    image: ghcr.io/cross-seed/cross-seed:6
+    container_name: cross-seed
+    user: 1000:1000 # this must match your torrent client (cross-seed does not support using PGID and PUID)
+    environment:
+      - TZ=America/Sao_Paulo
+    ports:
+      - "2468:2468"
+    volumes:
+      - /home/truenas_admin/cross-seed/config:/config
+      - /mnt/Macedo:/data
+    command: daemon
+    restart: unless-stopped
+    depends_on:
+      - qbittorrent
+      - prowlarr
