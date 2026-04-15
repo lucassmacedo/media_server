@@ -16,6 +16,7 @@ services:
     volumes:
       - /home/truenas_admin/qbittorrent/config:/config
       - /mnt/Macedo:/data
+      - /home/truenas_admin/scripts:/scripts
     ports:
       - "8080:8080"
       - "62609:62609"
@@ -178,3 +179,44 @@ services:
     depends_on:
       - qbittorrent
       - prowlarr
+  readmeabook:
+    image: ghcr.io/kikootwo/readmeabook:latest
+    container_name: readmeabook
+    restart: unless-stopped
+    ports:
+      - "3030:3030"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/Sao_Paulo
+    volumes:
+      - /home/truenas_admin/readmeabook/config:/app/config
+      - /home/truenas_admin/readmeabook/cache:/app/cache
+
+      - /mnt/Macedo/medias/Downloads/torrents:/downloads
+
+      # 🎧 Biblioteca de audiobooks (NOVO)
+      - /mnt/Macedo/medias/Audiobooks:/media
+
+      # 🗄️ Banco
+      - /home/truenas_admin/readmeabook/pgdata:/var/lib/postgresql/data
+      - /home/truenas_admin/readmeabook/redis:/var/lib/redis
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest
+    container_name: audiobookshelf
+    restart: unless-stopped
+    ports:
+      - "13378:80"
+    environment:
+      - TZ=America/Sao_Paulo
+      - PUID=1000
+      - PGID=1000
+    volumes:
+      # 🎧 Audiobooks (mesmo dataset do Readmeabook)
+      - /mnt/Macedo/medias/Audiobooks:/audiobooks
+      # 🎙️ Podcasts (opcional, mas já estruturado)
+      - /mnt/Macedo/medias/Podcasts:/podcasts
+      # ⚙️ Config
+      - /home/truenas_admin/audiobookshelf/config:/config
+      # 🧠 Metadata/cache
+      - /home/truenas_admin/audiobookshelf/metadata:/metadata
